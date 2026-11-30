@@ -1,0 +1,43 @@
+name: Reusable workflow that runs tests
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        required: true
+      os:
+        type: string
+        required: true
+      envs:
+        type: string
+        required: false
+        default: py
+      min-deps:
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ inputs.os }}
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Set up Python ${{ inputs.python-version }}
+      uses: actions/setup-python@v7.0.0
+      with:
+        python-version: ${{ inputs.python-version }}
+        allow-prereleases: true
+        cache: 'pip'
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install tox
+    - name: Test with tox
+      run: tox -vv -e ${{ inputs.envs }}
+    - name: Test with tox with forced minimum dependencies
+      if: inputs.min-deps != ''
+      run: tox -vv -e ${{ inputs.envs }} ${{ inputs.min-deps }}
