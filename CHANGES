@@ -1,6 +1,7 @@
 Unreleased
 ----------
 
+Clear stale response headers when calling serve_content
 Move project metadata from setup.py to pyproject.toml
 
 0.10.0 (2026-10-12)
