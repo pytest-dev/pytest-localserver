@@ -54,6 +54,23 @@ def test_GET_request(httpserver):
     assert "text/plain" in resp.headers["Content-type"]
 
 
+@pytest.mark.parametrize("headers", [None, {}])
+def test_serve_content_clears_previous_headers(httpserver, headers):
+    httpserver.serve_content("TEST!", headers={"X-Custom": "present"})
+    assert requests.get(httpserver.url).headers["X-Custom"] == "present"
+
+    httpserver.serve_content("TEST!", headers={"X-Replacement": "present"})
+    resp = requests.get(httpserver.url)
+    assert "X-Custom" not in resp.headers
+    assert resp.headers["X-Replacement"] == "present"
+
+    httpserver.serve_content("TEST!", headers=headers)
+    resp = requests.get(httpserver.url)
+    assert "X-Custom" not in resp.headers
+    assert "X-Replacement" not in resp.headers
+    assert "Content-Type" not in resp.headers
+
+
 def test_gzipped_GET_request(httpserver):
     httpserver.serve_content("TEST!", headers={"Content-type": "text/plain"}, compress=http.Compression.GZIP)
     resp = requests.get(httpserver.url, headers={"User-Agent": "Test method", "Accept-Encoding": "gzip"})
