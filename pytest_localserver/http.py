@@ -189,5 +189,4 @@ class ContentServer(WSGIServer):
         self.chunked = chunked
         self.store_request_data = store_request_data
         self.compress = compress
-        if headers:
-            self.headers = Headers(headers)
+        self.headers = Headers(headers)
