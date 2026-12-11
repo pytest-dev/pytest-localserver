@@ -35,7 +35,12 @@ class WSGIServer(threading.Thread):
         except AttributeError:
             pass
         else:
-            server.shutdown()
+            try:
+                if self.is_alive():
+                    server.shutdown()
+                    self.join()
+            finally:
+                server.server_close()
 
     @property
     def url(self):

@@ -3,6 +3,7 @@ import itertools
 import subprocess
 import sys
 import textwrap
+from unittest.mock import Mock
 
 import pytest
 import requests
@@ -361,3 +362,40 @@ def test_httpserver_init_failure_no_stderr_during_cleanup(tmp_path):
     # raised during cleanup and doesn't affect the exit code of the script, so
     # we can't use the exit code to tell whether the script did its job.
     assert b"AttributeError" not in result.stderr
+
+
+def test_httpserver_stop_before_start_releases_socket():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            textwrap.dedent("""
+                import socket
+
+                from pytest_localserver.http import ContentServer
+
+                server = ContentServer()
+                address = server.server_address
+                server.stop()
+                server.stop()
+                with socket.socket() as replacement:
+                    replacement.bind(address)
+            """),
+        ],
+        timeout=5,
+    )
+
+    assert result.returncode == 0
+
+
+def test_httpserver_stop_closes_socket_when_shutdown_fails(monkeypatch):
+    server = http.ContentServer()
+    server_close = Mock(wraps=server._server.server_close)
+    monkeypatch.setattr(server, "is_alive", lambda: True)
+    monkeypatch.setattr(server._server, "shutdown", Mock(side_effect=RuntimeError("shutdown failed")))
+    monkeypatch.setattr(server._server, "server_close", server_close)
+
+    with pytest.raises(RuntimeError, match="shutdown failed"):
+        server.stop()
+
+    server_close.assert_called_once_with()
