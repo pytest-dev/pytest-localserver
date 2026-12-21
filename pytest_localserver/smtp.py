@@ -125,6 +125,8 @@ class Server(aiosmtpd.controller.Controller):
                 self.loop.call_soon_threadsafe(self._stop)
         if self._thread is not None:
             self._thread.join(timeout)
+            if self._thread.is_alive():
+                return
             self._thread = None
         self._thread_exception = None
         self._factory_invoked = None
