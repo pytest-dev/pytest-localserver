@@ -278,6 +278,52 @@ def test_GET_request_chunked_no_header(httpserver):
     assert resp.text == "5\r\nTEST!\r\n4\r\ntest\r\n0\r\n\r\n"
 
 
+@pytest.mark.parametrize(
+    "content,expected_raw,expected_decoded",
+    [
+        (["a", "", "b"], "1\r\na\r\n1\r\nb\r\n0\r\n\r\n", "ab"),
+        ([b"a", b"", b"b"], "1\r\na\r\n1\r\nb\r\n0\r\n\r\n", "ab"),
+        (["", "a"], "1\r\na\r\n0\r\n\r\n", "a"),
+        (["a", ""], "1\r\na\r\n0\r\n\r\n", "a"),
+        (["", ""], "0\r\n\r\n", ""),
+        ([], "0\r\n\r\n", ""),
+        (["a", "b"], "1\r\na\r\n1\r\nb\r\n0\r\n\r\n", "ab"),
+        (["a", b"", b"b"], "1\r\na\r\n1\r\nb\r\n0\r\n\r\n", "ab"),
+    ],
+)
+def test_GET_request_chunked_empty_iterable_elements(httpserver, content, expected_raw, expected_decoded):
+    """
+    Test that empty elements in iterable chunked responses do not emit
+    intermediate zero-length terminating chunks.
+    """
+    httpserver.serve_content(content, chunked=http.Chunked.YES)
+    raw_resp = requests.get(httpserver.url)
+    assert raw_resp.status_code == 200
+    assert raw_resp.text == expected_raw
+
+    httpserver.serve_content(content, headers={"Transfer-encoding": "chunked"}, chunked=http.Chunked.YES)
+    resp = requests.get(httpserver.url)
+    assert resp.status_code == 200
+    assert resp.text == expected_decoded
+
+
+def test_GET_request_chunked_generator_with_empty_elements(httpserver):
+    """
+    Test that generators yielding empty elements do not terminate chunked
+    responses prematurely.
+    """
+
+    def chunks():
+        yield "a"
+        yield ""
+        yield "b"
+
+    httpserver.serve_content(chunks(), headers={"Transfer-encoding": "chunked"}, chunked=http.Chunked.YES)
+    resp = requests.get(httpserver.url)
+    assert resp.status_code == 200
+    assert resp.text == "ab"
+
+
 def _format_chunk(chunk):
     r = repr(chunk)
     if len(r) <= 40:
