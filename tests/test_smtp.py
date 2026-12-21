@@ -1,4 +1,5 @@
 import smtplib
+import threading
 
 import pytest
 
@@ -99,3 +100,41 @@ def test_send_email(smtpserver):
 
     # two mails are now in outbox
     assert len(smtpserver.outbox) == 2
+
+
+def test_stop_timeout_preserves_live_references():
+    server = smtp.Server()
+    server.start()
+    thread = server._thread
+    orig_server = server.server
+    orig_smtpd = server.smtpd
+    orig_coro = server.server_coro
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    def block_loop():
+        entered.set()
+        release.wait(timeout=5)
+
+    server.loop.call_soon_threadsafe(block_loop)
+    assert entered.wait(timeout=5)
+
+    try:
+        server.stop(timeout=0.01)
+        assert thread.is_alive()
+        assert server.is_alive()
+        assert server._thread is thread
+        assert server.server is orig_server
+        assert server.smtpd is orig_smtpd
+        assert server.server_coro is orig_coro
+    finally:
+        release.set()
+        server.stop(timeout=5)
+
+    assert not thread.is_alive()
+    assert not server.is_alive()
+    assert server._thread is None
+    assert server.server is None
+    assert server.smtpd is None
+    assert server.server_coro is None
