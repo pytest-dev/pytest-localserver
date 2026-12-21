@@ -145,7 +145,7 @@ class ContentServer(WSGIServer):
             if isinstance(content, (str, bytes)):
                 content = (_encode_chunk(content, charset), "0\r\n\r\n")
             else:
-                content = itertools.chain((_encode_chunk(item, charset) for item in content), ["0\r\n\r\n"])
+                content = itertools.chain((_encode_chunk(item, charset) for item in content if item), ["0\r\n\r\n"])
 
         response = Response(response=content, status=self.code)
         response.headers.clear()
