@@ -182,9 +182,9 @@ suggest poking around in the code itself.
     which is the string representation of tuple ``server_address`` (host as str,
     port as int).
 
-    If you want to check which form fields have been POSTed, Try ::
+    If you want to check which form fields have been POSTed, set ::
 
-        httpserver.serve_content(..., show_post_vars=True)
+        httpserver.show_post_vars = True
 
     which will display them as parsable text.
 
