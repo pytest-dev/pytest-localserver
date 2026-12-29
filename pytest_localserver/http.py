@@ -143,7 +143,7 @@ class ContentServer(WSGIServer):
             # default.
             charset = "utf-8"
             if isinstance(content, (str, bytes)):
-                content = (_encode_chunk(content, charset), "0\r\n\r\n")
+                content = (_encode_chunk(content, charset), "0\r\n\r\n") if content else ("0\r\n\r\n",)
             else:
                 content = itertools.chain((_encode_chunk(item, charset) for item in content), ["0\r\n\r\n"])
 
