@@ -324,6 +324,18 @@ def test_GET_request_chunked_generator_with_empty_elements(httpserver):
     assert resp.text == "ab"
 
 
+@pytest.mark.parametrize("content", ["", b""])
+def test_GET_request_chunked_empty_content(httpserver, content):
+    """
+    Test that an empty str or bytes chunked response sends only one
+    terminating zero-length chunk.
+    """
+    httpserver.serve_content(content, chunked=http.Chunked.YES)
+    resp = requests.get(httpserver.url)
+    assert resp.status_code == 200
+    assert resp.text == "0\r\n\r\n"
+
+
 def _format_chunk(chunk):
     r = repr(chunk)
     if len(r) <= 40:
